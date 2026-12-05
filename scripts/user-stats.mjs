@@ -17,7 +17,8 @@ const STORES = {
     page: "https://chromewebstore.google.com/detail/aljojhnahiiilgilinoijdlebiikompm",
     async users() {
       const html = await text(this.page + "?hl=en");
-      const m = html.match(/([\d,]+)\s+users?\b/i);
+      // The count sits in its own tag: <span>12</span><span>users</span> (or "12 users" as text).
+      const m = html.match(/>\s*([\d,]+)\s*<\/span>\s*<span[^>]*>\s*users?\s*</i) || html.match(/>\s*([\d,]+)\s+users?\s*</i);
       if (!m) throw new Error("user count not found on the page");
       return num(m[1]);
     },
