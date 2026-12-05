@@ -1,0 +1,11 @@
+name: dbg
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sL -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36" -H "accept-language: en" "https://chromewebstore.google.com/detail/aljojhnahiiilgilinoijdlebiikompm?hl=en" -o p.html -w "%{http_code} %{url_effective}\n"
+          wc -c p.html
+          grep -o '.\{80\}[Uu]sers.\{40\}' p.html | head -8
+          grep -o '<title>[^<]*' p.html
