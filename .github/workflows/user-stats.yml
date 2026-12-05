@@ -1,0 +1,54 @@
+name: User stats
+
+# Checks the public user counts on the Chrome, Edge and Firefox stores every 3 hours
+# and sends a Telegram message only when a count changed.
+# Needs the repository secret TELEGRAM_BOT_TOKEN (and optionally TELEGRAM_CHAT_ID).
+# Actions → User stats → Run workflow sends the current counts right away.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the counts (no Telegram message)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: user-stats
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Restore last counts
+        uses: actions/cache/restore@v4
+        with:
+          path: .stats
+          key: user-stats-${{ github.run_id }}
+          restore-keys: user-stats-
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check stores
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node scripts/user-stats.mjs
+
+      - name: Save counts
+        if: ${{ !inputs.dry_run }}
+        uses: actions/cache/save@v4
+        with:
+          path: .stats
+          key: user-stats-${{ github.run_id }}

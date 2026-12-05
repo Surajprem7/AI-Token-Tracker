@@ -108,6 +108,7 @@ Full policy: [PRIVACY.md](PRIVACY.md)
 | `tests/` | Browser test against a stand-in claude.ai page (see `tests/README.md`) |
 | `docs/` | Screenshots used in this README |
 | `.github/workflows/release.yml` | Builds the zips and publishes a release |
+| `.github/workflows/user-stats.yml`, `scripts/user-stats.mjs` | Telegram message when the store user counts change |
 | `tokenizer.js` | Token counter, built from [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (MIT). Rebuild with `cd tokenizer-build && npm install && npm run build` |
 
 claude.ai changes its page from time to time. If the sidebar section or the line under the message box stops showing,
