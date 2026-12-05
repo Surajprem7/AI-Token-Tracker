@@ -1,7 +1,8 @@
 name: User stats
 
-# Checks the public user counts on the Chrome, Edge and Firefox stores once a day (9:00 AM India time = 03:30 UTC)
-# and sends a Telegram message only when a count changed.
+# Once a day (9:00 AM India time = 03:30 UTC) checks the Chrome, Edge and Firefox stores and GitHub,
+# and sends a Telegram message only when something changed: users, new ratings, a version going live,
+# stars or downloads. On Sundays it also sends a summary of the week.
 # Needs the repository secret TELEGRAM_BOT_TOKEN (and optionally TELEGRAM_CHAT_ID).
 # Actions → User stats → Run workflow sends the current counts right away.
 on:
@@ -42,6 +43,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: node scripts/user-stats.mjs

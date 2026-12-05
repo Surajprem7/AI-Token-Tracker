@@ -1,55 +1,103 @@
-// Reads the public user counts of the extension on the three stores and sends a
-// Telegram message when any of them changed since the last run.
+// Daily store check for the extension, reported to Telegram.
+// Sends a message only when something changed since the last run:
+//   • user counts on Chrome, Edge and Firefox
+//   • new ratings (count and average)
+//   • a new version going live on a store
+//   • GitHub stars and zip downloads
+// and, on Sundays, a summary of the week.
 //
 // Env:   TELEGRAM_BOT_TOKEN  (required)
 //        TELEGRAM_CHAT_ID    (optional: found from the bot's latest message if missing)
+//        GITHUB_TOKEN        (optional: higher GitHub API limits)
 //        STATE_FILE          (default .stats/state.json; kept between runs by the workflow)
-//        FORCE=1             (send the message even if nothing changed)
-//        DRY_RUN=1           (only print the counts; no Telegram, no saved state)
+//        FORCE=1             (send the current numbers even if nothing changed)
+//        DRY_RUN=1           (only print what was read; no Telegram, no saved state)
 // Node 18+ (uses the built-in fetch).
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
+const REPO = "Surajprem7/AI-Token-Tracker";
+const CHROME_ID = "aljojhnahiiilgilinoijdlebiikompm";
+const EDGE_ID = "pefbgplgcajhadapkhkikpoopcifloim";
+const FIREFOX_ID = "claude-usage@ai-token-tracker";
+
+const UA = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36", "accept-language": "en" };
+const text = async (url, headers = {}) => { const r = await fetch(url, { headers: { ...UA, ...headers } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); };
+const json = async (url, headers) => JSON.parse(await text(url, headers));
+const num = (v) => { const n = Number(String(v).replace(/,/g, "")); if (!Number.isFinite(n)) throw new Error(`bad number ${v}`); return n; };
+
+// Each store returns { users, version, ratings, rating }.
 const STORES = {
   chrome: {
     label: "Chrome",
-    page: "https://chromewebstore.google.com/detail/aljojhnahiiilgilinoijdlebiikompm",
-    async users() {
+    page: `https://chromewebstore.google.com/detail/${CHROME_ID}`,
+    async read() {
       const html = await text(this.page + "?hl=en");
-      // The count sits in its own tag: <span>12</span><span>users</span> (or "12 users" as text).
-      const m = html.match(/>\s*([\d,]+)\s*<\/span>\s*<span[^>]*>\s*users?\s*</i) || html.match(/>\s*([\d,]+)\s+users?\s*</i);
-      if (!m) throw new Error("user count not found on the page");
-      return num(m[1]);
+      // <span>12</span><span>users</span>
+      const u = html.match(/>\s*([\d,]+)\s*<\/span>\s*<span[^>]*>\s*users?\s*</i) || html.match(/>\s*([\d,]+)\s+users?\s*</i);
+      if (!u) throw new Error("user count not found on the page");
+      const v = html.match(/>Version<\/div>\s*<div[^>]*>\s*([\w.]+)\s*</);
+      // The item's own rating block: "4.5 out of 5" heading, then "12 ratings" (or "No ratings").
+      const at = html.indexOf(" out of 5<");
+      const block = at > 0 ? html.slice(Math.max(0, at - 200), at + 4000) : "";
+      const avg = block.match(/>\s*([\d.]+) out of 5</);
+      const cnt = /No ratings/.test(block) ? ["", "0"] : block.match(/([\d,]+)\s+ratings?\b/);
+      return {
+        users: num(u[1]),
+        version: v ? v[1] : undefined,
+        ratings: cnt ? num(cnt[1]) : undefined,
+        rating: avg ? num(avg[1]) : undefined,
+      };
     },
   },
   edge: {
     label: "Edge",
-    page: "https://microsoftedge.microsoft.com/addons/detail/pefbgplgcajhadapkhkikpoopcifloim",
-    async users() {
-      const j = await json("https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/pefbgplgcajhadapkhkikpoopcifloim");
-      return num(j.activeInstallCount);
+    page: `https://microsoftedge.microsoft.com/addons/detail/${EDGE_ID}`,
+    async read() {
+      const j = await json(`https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/${EDGE_ID}`);
+      return { users: num(j.activeInstallCount), version: j.version, ratings: num(j.ratingCount ?? 0), rating: num(j.averageRating ?? 0) };
     },
   },
   firefox: {
     label: "Firefox",
     page: "https://addons.mozilla.org/firefox/addon/ai-token-tracker-for-claude/",
-    async users() {
-      const j = await json("https://addons.mozilla.org/api/v5/addons/addon/claude-usage@ai-token-tracker/");
-      return num(j.average_daily_users);
+    async read() {
+      const j = await json(`https://addons.mozilla.org/api/v5/addons/addon/${FIREFOX_ID}/`);
+      return {
+        users: num(j.average_daily_users),
+        version: j.current_version && j.current_version.version,
+        ratings: num((j.ratings && j.ratings.count) ?? 0),
+        rating: num((j.ratings && j.ratings.average) ?? 0),
+      };
     },
   },
 };
 
-const UA = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36", "accept-language": "en" };
-const text = async (url) => { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); };
-const json = async (url) => JSON.parse(await text(url));
-const num = (v) => { const n = Number(String(v).replace(/,/g, "")); if (!Number.isFinite(n)) throw new Error(`bad number ${v}`); return n; };
+async function readGithub() {
+  const h = { accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) };
+  const repo = await json(`https://api.github.com/repos/${REPO}`, h);
+  const rels = await json(`https://api.github.com/repos/${REPO}/releases?per_page=100`, h);
+  const downloads = rels.reduce((s, r) => s + r.assets.reduce((a, x) => a + x.download_count, 0), 0);
+  return { stars: repo.stargazers_count, downloads };
+}
+
+/* ------------------------------------------------------------ run */
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
-const stateFile = process.env.STATE_FILE || ".stats/state.json";
 const dry = process.env.DRY_RUN === "1";
+const stateFile = process.env.STATE_FILE || ".stats/state.json";
 if (!token && !dry) { console.error("TELEGRAM_BOT_TOKEN is not set"); process.exit(1); }
+
+const now = {}, failed = [];
+for (const [key, store] of Object.entries(STORES)) {
+  try { now[key] = await store.read(); }
+  catch (e) { failed.push(`${store.label}: ${e.message}`); }
+}
+let gh;
+try { gh = await readGithub(); } catch (e) { failed.push(`GitHub: ${e.message}`); }
+console.log("read:", JSON.stringify({ ...now, github: gh }), failed.length ? "failed: " + failed.join("; ") : "");
+if (dry) process.exit(0);
 
 async function telegram(method, body) {
   const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
@@ -60,15 +108,10 @@ async function telegram(method, body) {
   return j.result;
 }
 
-const state = await readFile(stateFile, "utf8").then(JSON.parse).catch(() => ({ counts: {} }));
-
-if (dry) {
-  for (const [key, store] of Object.entries(STORES)) {
-    try { console.log(store.label + ":", await store.users()); }
-    catch (e) { console.log(store.label + ": failed:", e.message); }
-  }
-  process.exit(0);
-}
+const state = await readFile(stateFile, "utf8").then(JSON.parse).catch(() => ({}));
+// Older state kept only user counts: { counts: { chrome: 12, … } }.
+const old = state.stores || Object.fromEntries(Object.entries(state.counts || {}).map(([k, users]) => [k, { users }]));
+const oldGh = state.github;
 
 // Chat to write to: the secret, else the one remembered, else whoever last messaged the bot.
 let chatId = process.env.TELEGRAM_CHAT_ID || state.chatId;
@@ -80,37 +123,75 @@ if (!chatId) {
   console.log("Found the chat from the bot's latest message.");
 }
 
-const now = {}, failed = [];
-for (const [key, store] of Object.entries(STORES)) {
-  try { now[key] = await store.users(); }
-  catch (e) { failed.push(`${store.label}: ${e.message}`); }
+const sign = (d) => (d > 0 ? `+${d}` : `${d}`);
+const delta = (a, b) => (b === undefined || a === undefined || a === b ? "" : ` (${sign(a - b)})`);
+const stars = (r) => (r ? `${Math.round(r * 10) / 10}★` : "");
+const link = (k) => `<a href="${STORES[k].page}">${STORES[k].label}</a>`;
+const usersOf = (src, k) => (src[k] && src[k].users) ?? 0;
+const total = (src) => Object.keys(STORES).reduce((s, k) => s + usersOf(src, k), 0);
+
+// Merge: keep the last good reading of a store that couldn't be read this time.
+const cur = {};
+for (const k of Object.keys(STORES)) cur[k] = { ...(old[k] || {}), ...(now[k] || {}) };
+
+const news = [];
+let usersChanged = false;
+for (const k of Object.keys(now)) {
+  const a = now[k], b = old[k] || {};
+  if (a.users !== b.users) usersChanged = true;
+  if (b.version && a.version && a.version !== b.version) news.push(`✅ ${link(k)}: version <b>${a.version}</b> is now live`);
+  if (b.ratings !== undefined && a.ratings !== undefined && a.ratings > b.ratings) {
+    const n = a.ratings - b.ratings;
+    news.push(`⭐ ${link(k)}: ${n} new rating${n > 1 ? "s" : ""}, now ${a.ratings} · average ${stars(a.rating) || "–"}`);
+  }
 }
-console.log("counts:", JSON.stringify(now), failed.length ? "failed: " + failed.join("; ") : "");
+if (gh && oldGh) {
+  if (gh.stars > oldGh.stars) news.push(`🌟 GitHub: ${sign(gh.stars - oldGh.stars)} star${gh.stars - oldGh.stars > 1 ? "s" : ""}, now ${gh.stars}`);
+  if (gh.downloads > oldGh.downloads) news.push(`⬇️ GitHub: ${sign(gh.downloads - oldGh.downloads)} zip download${gh.downloads - oldGh.downloads > 1 ? "s" : ""}, now ${gh.downloads}`);
+}
 
-const old = state.counts || {};
-const changed = Object.keys(now).filter((k) => now[k] !== old[k]);
-const first = !Object.keys(old).length;
+const day = new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const counts = () => Object.keys(STORES).map((k) => {
+  const c = cur[k];
+  const extra = [c.version && `v${c.version}`, c.ratings ? `${c.ratings} rating${c.ratings > 1 ? "s" : ""} ${stars(c.rating)}` : ""].filter(Boolean).join(" · ");
+  return `${link(k)}: <b>${c.users ?? "?"}</b>${now[k] ? delta(now[k].users, (old[k] || {}).users) : " (couldn't read)"}${extra ? `  <i>${extra}</i>` : ""}`;
+}).join("\n");
 
-if (changed.length || process.env.FORCE === "1") {
-  const total = Object.keys(STORES).reduce((s, k) => s + (now[k] ?? old[k] ?? 0), 0);
-  const oldTotal = Object.keys(STORES).reduce((s, k) => s + (old[k] ?? 0), 0);
-  const delta = (a, b) => (b === undefined || a === b ? "" : ` (${a > b ? "+" : ""}${a - b})`);
-  const day = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-  const lines = Object.entries(STORES).map(([k, s]) => {
-    const v = now[k] ?? old[k];
-    return `<a href="${s.page}">${s.label}</a>: <b>${v ?? "?"}</b>${now[k] === undefined ? " (couldn't read)" : delta(now[k], old[k])}`;
-  });
-  const text =
-    `📊 <b>AI Token Tracker</b> · ${day}\n\n` + lines.join("\n") +
-    `\n\n<b>Total: ${total}</b>${first ? "" : delta(total, oldTotal)}`;
+const messages = [];
+if (usersChanged || news.length || process.env.FORCE === "1") {
+  const hadOld = Object.keys(old).length > 0;
+  messages.push(
+    `📊 <b>AI Token Tracker</b> · ${day}\n\n` + counts() +
+    `\n\n<b>Total: ${total(cur)}</b>${hadOld ? delta(total(cur), total(old)) : ""}` +
+    (news.length ? "\n\n" + news.join("\n") : ""),
+  );
+}
+
+// Sunday: the week in one message (compared with last Sunday's numbers).
+const isSunday = new Date().toLocaleDateString("en-US", { weekday: "short", timeZone: "Asia/Kolkata" }) === "Sun";
+const week = state.week;
+if (isSunday && (!week || week.day !== day)) {
+  if (week && week.stores) {
+    const lines = Object.keys(STORES).map((k) => `${link(k)}: ${usersOf(cur, k)}${delta(usersOf(cur, k), usersOf(week.stores, k))}`);
+    const ghLine = gh && week.github ? `\nGitHub: ${gh.stars} stars${delta(gh.stars, week.github.stars)} · ${gh.downloads} downloads${delta(gh.downloads, week.github.downloads)}` : "";
+    messages.push(
+      `🗓 <b>Week summary</b> · ${day}\n\n` + lines.join("\n") +
+      `\n\n<b>Total: ${total(cur)}</b>${delta(total(cur), total(week.stores))} this week` + ghLine,
+    );
+  }
+  state.week = { day, stores: cur, github: gh };
+} else if (!week) {
+  state.week = { day, stores: cur, github: gh }; // first run: start counting the week from now
+}
+
+for (const text of messages) {
   await telegram("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true });
-  console.log("Message sent.");
-} else {
-  console.log("No change, no message.");
 }
+console.log(messages.length ? `Sent ${messages.length} message(s).` : "No change, no message.");
 
-// Keep the last good count of a store that couldn't be read this time.
-state.counts = { ...old, ...now };
+state.stores = cur;
+delete state.counts;
+if (gh) state.github = gh;
 state.chatId = chatId;
 state.checkedAt = new Date().toISOString();
 await mkdir(dirname(stateFile), { recursive: true });
