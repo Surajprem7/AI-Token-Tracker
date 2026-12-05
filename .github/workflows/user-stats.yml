@@ -1,12 +1,12 @@
 name: User stats
 
-# Checks the public user counts on the Chrome, Edge and Firefox stores every 3 hours
+# Checks the public user counts on the Chrome, Edge and Firefox stores once a day (about 8:45 AM India time)
 # and sends a Telegram message only when a count changed.
 # Needs the repository secret TELEGRAM_BOT_TOKEN (and optionally TELEGRAM_CHAT_ID).
 # Actions → User stats → Run workflow sends the current counts right away.
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "13 3 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
