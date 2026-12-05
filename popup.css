@@ -49,7 +49,9 @@ details { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px;
 summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 details label { display: flex; gap: 8px; align-items: center; margin-top: 7px; cursor: pointer; }
 
-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; }
+footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 12px; font-size: 12px; }
+footer > * { white-space: nowrap; }
+footer #ver { margin-left: auto; }
 a { color: var(--blue); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
@@ -74,3 +76,12 @@ select, input[type=password], .row button {
   background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); font-size: 12.5px; font-weight: 500;
 }
 .update:hover { text-decoration: none; background: color-mix(in srgb, var(--blue) 18%, transparent); }
+
+.rate {
+  margin: -4px 0 12px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px;
+  background: color-mix(in srgb, #f5a623 14%, transparent);
+}
+.rate-btns { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+.rate-btns a { font-weight: 600; }
+.rate-btns button { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+.rate-btns button:hover { text-decoration: underline; }

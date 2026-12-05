@@ -117,6 +117,28 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   await pop.waitForTimeout(300);
   check(await pop.isHidden('#update'), 'no banner when up to date');
 
+  // Rate us: never for a zip copy; for a store copy, a footer link always and the banner after a week.
+  check(await pop.isHidden('#rateBox') && await pop.isHidden('#rateLink'), 'no rate prompt on a zip copy');
+  const store = await ctx.newPage();
+  store.on('pageerror', (e) => errors.push('store popup: ' + e));
+  await store.setViewportSize({ width: 300, height: 600 });
+  await store.addInitScript(() => { chrome.management.getSelf = async () => ({ installType: 'normal' }); });
+  await sw.evaluate(() => chrome.storage.local.set({ rate: { since: Date.now() } }));
+  await store.goto(`chrome-extension://${extId}/popup.html`);
+  await store.waitForTimeout(800);
+  check(!(await store.isHidden('#rateLink')) && await store.isHidden('#rateBox'), 'store copy: rate link, no banner in the first week');
+  await sw.evaluate(() => chrome.storage.local.set({ rate: { since: Date.now() - 8 * 864e5 } }));
+  await store.reload();
+  await store.waitForTimeout(800);
+  check(!(await store.isHidden('#rateBox')), 'store copy: banner after a week');
+  check(/chromewebstore\.google\.com\/detail\/[a-p]{32}\/reviews/.test(await store.getAttribute('#rateYes', 'href')), 'banner links to this item\'s reviews');
+  await store.screenshot({ path: out('11-popup-rate.png'), fullPage: true });
+  await store.click('#rateNo');
+  check(await store.isHidden('#rateBox'), '"Not now" hides the banner');
+  const later = await sw.evaluate(async () => (await chrome.storage.local.get('rate')).rate.later);
+  check(later > Date.now() + 29 * 864e5, '"Not now" asks again in a month');
+  await store.close();
+
   // Hindi.
   await pop.selectOption('#lang', 'hi');
   await page.bringToFront();

@@ -38,6 +38,10 @@
       notSignedIn: "Not signed in to claude.ai", unreachable: "Couldn't reach claude.ai",
       support: "❤️ Support",
       updateAvail: "⬆ Version {v} is available: get it",
+      rate: "⭐ Rate",
+      rateAsk: "Enjoying AI Token Tracker? A quick rating helps a lot.",
+      rateYes: "⭐ Rate it",
+      rateNo: "Not now",
     },
 
     hi: {
@@ -73,6 +77,10 @@
       notSignedIn: "claude.ai में साइन इन नहीं है", unreachable: "claude.ai तक नहीं पहुँच सके",
       support: "❤️ समर्थन करें",
       updateAvail: "⬆ नया संस्करण {v} उपलब्ध है: डाउनलोड करें",
+      rate: "⭐ रेटिंग दें",
+      rateAsk: "AI Token Tracker पसंद आया? एक छोटी रेटिंग से बहुत मदद मिलती है।",
+      rateYes: "⭐ रेटिंग दें",
+      rateNo: "अभी नहीं",
     },
 
     es: {
@@ -108,6 +116,10 @@
       notSignedIn: "No has iniciado sesión en claude.ai", unreachable: "No se pudo conectar con claude.ai",
       support: "❤️ Apoyar",
       updateAvail: "⬆ Versión {v} disponible: descárgala",
+      rate: "⭐ Valorar",
+      rateAsk: "¿Te gusta AI Token Tracker? Una valoración rápida ayuda mucho.",
+      rateYes: "⭐ Valorar",
+      rateNo: "Ahora no",
     },
 
     de: {
@@ -143,6 +155,10 @@
       notSignedIn: "Nicht bei claude.ai angemeldet", unreachable: "claude.ai nicht erreichbar",
       support: "❤️ Unterstützen",
       updateAvail: "⬆ Version {v} ist verfügbar: herunterladen",
+      rate: "⭐ Bewerten",
+      rateAsk: "Gefällt dir AI Token Tracker? Eine kurze Bewertung hilft sehr.",
+      rateYes: "⭐ Bewerten",
+      rateNo: "Später",
     },
 
     fr: {
@@ -178,6 +194,10 @@
       notSignedIn: "Non connecté à claude.ai", unreachable: "Impossible de joindre claude.ai",
       support: "❤️ Soutenir",
       updateAvail: "⬆ La version {v} est disponible : la télécharger",
+      rate: "⭐ Noter",
+      rateAsk: "Vous aimez AI Token Tracker ? Une petite note aide beaucoup.",
+      rateYes: "⭐ Noter",
+      rateNo: "Plus tard",
     },
 
     it: {
@@ -213,6 +233,10 @@
       notSignedIn: "Accesso a claude.ai non effettuato", unreachable: "Impossibile raggiungere claude.ai",
       support: "❤️ Sostieni",
       updateAvail: "⬆ Versione {v} disponibile: scaricala",
+      rate: "⭐ Valuta",
+      rateAsk: "Ti piace AI Token Tracker? Una valutazione veloce aiuta molto.",
+      rateYes: "⭐ Valuta",
+      rateNo: "Non ora",
     },
 
     pt: {
@@ -248,6 +272,10 @@
       notSignedIn: "Não conectado ao claude.ai", unreachable: "Não foi possível acessar o claude.ai",
       support: "❤️ Apoiar",
       updateAvail: "⬆ Versão {v} disponível: baixar",
+      rate: "⭐ Avaliar",
+      rateAsk: "Gostando do AI Token Tracker? Uma avaliação rápida ajuda muito.",
+      rateYes: "⭐ Avaliar",
+      rateNo: "Agora não",
     },
 
     id: {
@@ -283,6 +311,10 @@
       notSignedIn: "Belum masuk ke claude.ai", unreachable: "Tidak dapat menjangkau claude.ai",
       support: "❤️ Dukung",
       updateAvail: "⬆ Versi {v} tersedia: unduh",
+      rate: "⭐ Beri nilai",
+      rateAsk: "Suka AI Token Tracker? Rating singkat sangat membantu.",
+      rateYes: "⭐ Beri nilai",
+      rateNo: "Nanti saja",
     },
 
     ja: {
@@ -318,6 +350,10 @@
       notSignedIn: "claude.ai にログインしていません", unreachable: "claude.ai に接続できません",
       support: "❤️ 支援する",
       updateAvail: "⬆ バージョン {v} が利用可能です:ダウンロード",
+      rate: "⭐ 評価する",
+      rateAsk: "AI Token Tracker はいかがですか?評価をいただけると大変助かります。",
+      rateYes: "⭐ 評価する",
+      rateNo: "今はしない",
     },
 
     ko: {
@@ -353,6 +389,10 @@
       notSignedIn: "claude.ai에 로그인하지 않음", unreachable: "claude.ai에 연결할 수 없음",
       support: "❤️ 후원하기",
       updateAvail: "⬆ 버전 {v}을(를) 사용할 수 있습니다: 다운로드",
+      rate: "⭐ 평가하기",
+      rateAsk: "AI Token Tracker가 마음에 드시나요? 짧은 평가가 큰 도움이 됩니다.",
+      rateYes: "⭐ 평가하기",
+      rateNo: "나중에",
     },
   };
 

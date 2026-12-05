@@ -152,6 +152,39 @@ $("saveKey").addEventListener("click", async () => {
 
 $("refresh").addEventListener("click", refresh);
 $("ver").textContent = "v" + chrome.runtime.getManifest().version;
+
+/* ------------------------------------------------------------ rate us */
+
+const RATE_AFTER = 7 * 864e5;   // ask after a week of use
+const RATE_SNOOZE = 30 * 864e5; // "Not now" asks again a month later
+
+// Review page of the store this copy came from. Copies loaded from a zip (development) have none.
+async function storeReviewUrl() {
+  try {
+    const self = await chrome.management.getSelf();
+    if (self.installType === "development") return null;
+  } catch (e) { /* not available: assume a store copy */ }
+  const ua = navigator.userAgent;
+  if (/Firefox\//.test(ua)) return "https://addons.mozilla.org/firefox/addon/ai-token-tracker-for-claude/reviews/";
+  if (/Edg\//.test(ua)) return "https://microsoftedge.microsoft.com/addons/detail/" + chrome.runtime.id;
+  return "https://chromewebstore.google.com/detail/" + chrome.runtime.id + "/reviews";
+}
+
+async function setupRate() {
+  const url = await storeReviewUrl();
+  if (!url) return;
+  $("rateLink").href = $("rateYes").href = url;
+  $("rateLink").hidden = false;
+  const now = Date.now();
+  const { rate = {} } = await chrome.storage.local.get("rate");
+  if (!rate.since) { rate.since = now; await chrome.storage.local.set({ rate }); }
+  $("rateBox").hidden = !(!rate.done && now - rate.since >= RATE_AFTER && !(rate.later > now));
+  const done = (patch) => { $("rateBox").hidden = true; chrome.storage.local.set({ rate: { ...rate, ...patch } }); };
+  $("rateYes").addEventListener("click", () => done({ done: true }));
+  $("rateLink").addEventListener("click", () => done({ done: true }));
+  $("rateNo").addEventListener("click", () => done({ later: Date.now() + RATE_SNOOZE }));
+}
+setupRate();
 chrome.storage.onChanged.addListener((ch, area) => {
   if (area === "local" && (ch.usage || ch.usageByOrg || ch.chat || ch.settings || ch.orgs || ch.update)) load();
 });
