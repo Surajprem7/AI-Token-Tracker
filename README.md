@@ -41,8 +41,9 @@ Hover over anything for an explanation.
 - the toolbar badge shows the fullest 5-hour limit of the services that are on.
 
 ChatGPT's chat length is counted with the same tokenizer GPT uses. Gemini counts tokens a little differently,
-so its length is an estimate (≈). Gemini's limits are read from its own Usage page, which the extension opens
-in a hidden frame every few minutes while a Gemini tab is open. **Turn off** in the same tab removes the access.
+so its length is an estimate (≈). Gemini's limits come from the data request of its own Usage page: open
+**Settings → Usage limits** in Gemini once, and the extension reads your limits by itself from then on (every
+2 minutes while a Gemini tab is open). **Turn off** in the same tab removes the access.
 
 ## How the numbers are worked out
 

@@ -16,8 +16,8 @@ If you turn on **ChatGPT** or **Gemini** in the popup (they are off by default),
 access to that site. After that, the same two things are read there, with your existing login:
 
 - **chatgpt.com**: your usage limits and credits (the numbers of Codex's usage panel) and the open chat, to count its length.
-- **gemini.google.com**: your usage limits, read from its Usage page (gemini.google.com/usage, opened in a hidden
-  frame inside your Gemini tab), and the open chat's text on the page, to count its length.
+- **gemini.google.com**: your usage limits, with the same data request Gemini's Usage page makes (its address is
+  noted, in your browser only, the first time you open that page), and the open chat's text on the page, to count its length.
 
 Turning a service off in the popup removes the access and deletes its stored numbers.
 

@@ -56,16 +56,22 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   check(await gpt.evaluate(() => document.querySelector('form').nextElementSibling?.classList.contains('cut-x-strip')), 'line sits under the message box');
   await gpt.screenshot({ path: out('20-chatgpt.png') });
 
-  // Gemini
+  // Gemini: first a chat (no usage address known yet: a hint), then its Usage page once, then the chat again.
   const gem = await ctx.newPage();
   gem.on('pageerror', (e) => errors.push('gemini: ' + e));
   await gem.goto(`https://gemini.google.com/app/${GEM_CHAT}`);
-  await gem.waitForFunction(() => /30%/.test(document.querySelector('.cut-x-strip')?.textContent || ''), null, { timeout: 25000 });
+  await gem.waitForFunction(() => /Usage limits once/.test(document.querySelector('.cut-x-strip')?.textContent || ''), null, { timeout: 15000 });
+  check(true, 'Gemini asks to open its Usage limits page once');
+  await gem.goto('https://gemini.google.com/usage');
+  await gem.waitForTimeout(2500);
+  const saved = await sw.evaluate(async () => (await chrome.storage.local.get('geminiUsageUrl')).geminiUsageUrl);
+  check(/executeQuery/.test(saved || ''), 'Usage page\'s data address noted');
+  await gem.goto(`https://gemini.google.com/app/${GEM_CHAT}`);
+  await gem.waitForFunction(() => /30%/.test(document.querySelector('.cut-x-strip')?.textContent || ''), null, { timeout: 15000 });
   const ms = (await gem.textContent('.cut-x-strip')).replace(/\s+/g, ' ');
   console.log('gemini line:', ms);
   check(/5-hour 12%/.test(ms) && /Weekly 30%/.test(ms), 'Gemini limits read from its Usage page');
   check(/≈/.test(ms), 'Gemini chat length marked as estimated');
-  check(await gem.evaluate(() => !document.querySelector('iframe[src^="/usage"]')), 'hidden Usage frame removed after reading');
   const gw = await sw.evaluate(async () => (await chrome.storage.local.get('svc')).svc.gemini.limits);
   const wk = gw.find((l) => l.key === 'weekly');
   check(wk && wk.resetsAt > Date.now() + 3 * 864e5 && wk.resetsAt < Date.now() + 5 * 864e5, 'Gemini weekly reset date parsed');
@@ -88,7 +94,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   await pop.click('.tabs [data-svc=gemini]');
   await pop.waitForTimeout(500);
   const pg = (await pop.textContent('#pSvc')).replace(/\s+/g, ' ');
-  check(/12%/.test(pg) && /30%/.test(pg), 'popup Gemini tab');
+  check(/12%/.test(pg) && /30%/.test(pg) && /Plan: AI Pro/.test(pg), 'popup Gemini tab (with plan)');
   await pop.screenshot({ path: out('23-popup-gemini.png'), fullPage: true });
   const badge = await sw.evaluate(() => chrome.action.getBadgeText({}));
   console.log('badge:', badge);

@@ -209,7 +209,11 @@ async function drawTabs() {
   const u = svc[tab];
   const limits = (u && u.limits) || [];
   if (limits.length) bars($("svcLimits"), limits);
-  else $("svcLimits").replaceChildren(el("p", "muted", t("svcOpen", { site: s.site })));
+  else if (tab === "gemini" && u && u.needsVisit) {
+    const a = el("a", null, t("geminiVisit"));
+    a.href = s.usageUrl; a.target = "_blank"; a.rel = "noopener";
+    $("svcLimits").replaceChildren(el("p", null, a));
+  } else $("svcLimits").replaceChildren(el("p", "muted", t("svcOpen", { site: s.site })));
   const parts = [];
   if (u && u.fetchedAt) {
     const mins = Math.round((Date.now() - u.fetchedAt) / 60000);

@@ -36,8 +36,12 @@
     while (node && guard++ < 5000) {
       const m = node.message;
       if (m && m.content) {
-        const parts = Array.isArray(m.content.parts) ? m.content.parts : [m.content.text];
-        for (const p of parts) if (typeof p === "string") text += p + "\n";
+        const c = m.content;
+        // text / multimodal_text: parts; code, execution_output: text; thoughts: summaries.
+        const parts = Array.isArray(c.parts) ? c.parts : [];
+        for (const p of parts) text += (typeof p === "string" ? p : p && typeof p.text === "string" ? p.text : "") + "\n";
+        if (typeof c.text === "string") text += c.text + "\n";
+        for (const th of Array.isArray(c.thoughts) ? c.thoughts : []) text += [th.summary, th.content].filter((x) => typeof x === "string").join("\n") + "\n";
         if (!model && m.author && m.author.role === "assistant" && m.metadata) model = m.metadata.model_slug || null;
       }
       node = node.parent ? map[node.parent] : null;

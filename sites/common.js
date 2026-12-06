@@ -45,7 +45,7 @@
     async function refreshUsage() {
       try {
         const u = await opts.readUsage();
-        if (u && u.limits) {
+        if (u && u.limits && (u.limits.length || u.needsVisit)) {
           S.usage = { ...u, fetchedAt: Date.now() };
           await save("svc", S.usage);
         }
@@ -88,6 +88,12 @@
           s.title = new Date(l.resetsAt).toLocaleString();
         }
         strip.appendChild(s);
+      }
+      if (S.usage && S.usage.needsVisit && opts.visit) {
+        const a = el("a", "cut-x-muted", opts.visit.text());
+        a.href = opts.visit.href;
+        a.style.color = "inherit";
+        strip.appendChild(a);
       }
       strip.hidden = !strip.childElementCount;
     }

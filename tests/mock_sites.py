@@ -35,13 +35,22 @@ main{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-it
 <body><nav><b>ChatGPT</b><p>Recents</p></nav><main><div class="thread"><p>How should I plan the launch?</p><p>Here is a detailed answer…</p></div>
 <div class="wrap"><form><div id="prompt-textarea" contenteditable="true">Ask anything</div></form></div></main></body></html>"""
 
+def gem_usage_json():
+    iso = lambda t: datetime.datetime.utcfromtimestamp(t).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
+    pools = [{"poolType": "GXU_WEEKLY", "percentageUsed": 30, "remainingCredits": "8000", "gxu": {"windowRefreshesAt": iso(NOW + 4 * 86400)}},
+             {"poolType": "GXU_FIVE_HOURLY", "percentageUsed": 12, "remainingCredits": "500", "gxu": {"windowRefreshesAt": iso(NOW + 3 * 3600)}}]
+    return ")]}'\n" + json.dumps([{"data": {"viewer": {"if_can_see_usage_limits": {"rpcs": {"getUsageInfo": {"subscriptionTier": "TIER1", "pools": pools}}}}}}])
+
+QUERY = "/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery"
+USAGE_SCRIPT = "<script>fetch('" + QUERY + "?query_signature=v1%2Fabc%3D&variables=' + encodeURIComponent(JSON.stringify({includeUsageLimits:true,g1Request:{}})))</script>"
+
 def gem_usage_page():
     wk = datetime.datetime.fromtimestamp(NOW + 4 * 86400)
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Usage</title></head><body><main>
 <h1>Usage limits</h1><p>Updated just now</p>
 <div class="card"><div><span>Current usage</span><span>info</span></div><div><span>12% used</span></div><div><span>Resets at 3:44 PM</span></div></div>
 <div class="card"><div><span>Weekly limit</span></div><div><span>Resets {wk.strftime('%b')} {wk.day} at 3:44 PM</span></div><div><span>30% used</span></div></div>
-</main></body></html>"""
+</main>""" + USAGE_SCRIPT + """</body></html>"""
 
 GEM_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Gemini</title>
 <style>body{font-family:system-ui;margin:0;display:flex;height:100vh}nav{width:240px;background:#f0f4f9;padding:12px}
@@ -70,6 +79,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send("{}", code=404)
             return self.send(GPT_PAGE, "text/html")
         if host == "gemini.google.com":
+            if p == QUERY:
+                return self.send(gem_usage_json() if "includeUsageLimits" in self.path or "includeUsageLimits" in __import__("urllib.parse").parse.unquote(self.path) else ")]}'\n[]")
             if p.startswith("/usage"): return self.send(gem_usage_page(), "text/html")
             return self.send(GEM_PAGE, "text/html")
         self.send("not found", "text/plain", 404)

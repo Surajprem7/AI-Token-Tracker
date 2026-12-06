@@ -53,6 +53,8 @@
       credits: "Credits",
       planIs: "Plan: {p}",
       usagePageOf: "{site} usage page",
+      geminiVisit: "Open Gemini's Usage limits page once (Settings → Usage limits) so the tracker can find your limits.",
+      geminiVisitShort: "Open Usage limits once to see your Gemini limits",
     },
 
     hi: {
@@ -103,6 +105,8 @@
       credits: "क्रेडिट",
       planIs: "प्लान: {p}",
       usagePageOf: "{site} उपयोग पेज",
+      geminiVisit: "एक बार Gemini का Usage limits पेज खोलें (Settings → Usage limits), ताकि ट्रैकर आपकी सीमाएँ ढूँढ सके।",
+      geminiVisitShort: "Gemini सीमाएँ देखने के लिए एक बार Usage limits खोलें",
     },
 
     es: {
@@ -153,6 +157,8 @@
       credits: "Créditos",
       planIs: "Plan: {p}",
       usagePageOf: "Página de uso de {site}",
+      geminiVisit: "Abre una vez la página Usage limits de Gemini (Settings → Usage limits) para que el contador encuentre tus límites.",
+      geminiVisitShort: "Abre Usage limits una vez para ver tus límites de Gemini",
     },
 
     de: {
@@ -203,6 +209,8 @@
       credits: "Guthaben",
       planIs: "Tarif: {p}",
       usagePageOf: "{site}-Nutzungsseite",
+      geminiVisit: "Öffne einmal Geminis Seite Usage limits (Settings → Usage limits), damit der Tracker deine Limits findet.",
+      geminiVisitShort: "Öffne Usage limits einmal, um deine Gemini-Limits zu sehen",
     },
 
     fr: {
@@ -253,6 +261,8 @@
       credits: "Crédits",
       planIs: "Forfait : {p}",
       usagePageOf: "Page d'utilisation {site}",
+      geminiVisit: "Ouvrez une fois la page Usage limits de Gemini (Settings → Usage limits) pour que le suivi trouve vos limites.",
+      geminiVisitShort: "Ouvrez Usage limits une fois pour voir vos limites Gemini",
     },
 
     it: {
@@ -303,6 +313,8 @@
       credits: "Crediti",
       planIs: "Piano: {p}",
       usagePageOf: "Pagina utilizzo di {site}",
+      geminiVisit: "Apri una volta la pagina Usage limits di Gemini (Settings → Usage limits) così il tracker trova i tuoi limiti.",
+      geminiVisitShort: "Apri Usage limits una volta per vedere i limiti di Gemini",
     },
 
     pt: {
@@ -353,6 +365,8 @@
       credits: "Créditos",
       planIs: "Plano: {p}",
       usagePageOf: "Página de uso do {site}",
+      geminiVisit: "Abra uma vez a página Usage limits do Gemini (Settings → Usage limits) para o rastreador encontrar seus limites.",
+      geminiVisitShort: "Abra Usage limits uma vez para ver seus limites do Gemini",
     },
 
     id: {
@@ -403,6 +417,8 @@
       credits: "Kredit",
       planIs: "Paket: {p}",
       usagePageOf: "Halaman penggunaan {site}",
+      geminiVisit: "Buka halaman Usage limits Gemini sekali (Settings → Usage limits) agar pelacak menemukan batas Anda.",
+      geminiVisitShort: "Buka Usage limits sekali untuk melihat batas Gemini Anda",
     },
 
     ja: {
@@ -453,6 +469,8 @@
       credits: "クレジット",
       planIs: "プラン:{p}",
       usagePageOf: "{site} の使用量ページ",
+      geminiVisit: "トラッカーが上限を見つけられるよう、Gemini の Usage limits ページを一度開いてください(Settings → Usage limits)。",
+      geminiVisitShort: "Gemini の上限を見るには Usage limits を一度開いてください",
     },
 
     ko: {
@@ -503,6 +521,8 @@
       credits: "크레딧",
       planIs: "요금제: {p}",
       usagePageOf: "{site} 사용량 페이지",
+      geminiVisit: "트래커가 한도를 찾을 수 있도록 Gemini의 Usage limits 페이지를 한 번 여세요 (Settings → Usage limits).",
+      geminiVisitShort: "Gemini 한도를 보려면 Usage limits를 한 번 여세요",
     },
   };
 
