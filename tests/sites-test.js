@@ -56,16 +56,9 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   check(await gpt.evaluate(() => document.querySelector('form').nextElementSibling?.classList.contains('cut-x-strip')), 'line sits under the message box');
   await gpt.screenshot({ path: out('20-chatgpt.png') });
 
-  // Gemini: first a chat (no usage address known yet: a hint), then its Usage page once, then the chat again.
+  // Gemini: limits read in the background from the Usage page's code.
   const gem = await ctx.newPage();
   gem.on('pageerror', (e) => errors.push('gemini: ' + e));
-  await gem.goto(`https://gemini.google.com/app/${GEM_CHAT}`);
-  await gem.waitForFunction(() => /Usage limits once/.test(document.querySelector('.cut-x-strip')?.textContent || ''), null, { timeout: 15000 });
-  check(true, 'Gemini asks to open its Usage limits page once');
-  await gem.goto('https://gemini.google.com/usage');
-  await gem.waitForTimeout(2500);
-  const saved = await sw.evaluate(async () => (await chrome.storage.local.get('geminiUsageUrl')).geminiUsageUrl);
-  check(/executeQuery/.test(saved || ''), 'Usage page\'s data address noted');
   await gem.goto(`https://gemini.google.com/app/${GEM_CHAT}`);
   await gem.waitForFunction(() => /30%/.test(document.querySelector('.cut-x-strip')?.textContent || ''), null, { timeout: 15000 });
   const ms = (await gem.textContent('.cut-x-strip')).replace(/\s+/g, ' ');

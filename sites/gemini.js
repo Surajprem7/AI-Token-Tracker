@@ -1,69 +1,37 @@
 /* gemini.google.com: usage limits and the open chat's (approximate) length.
-   Gemini loads its limits with a data request whose address carries a code that changes with
-   Gemini's own updates. The extension notes that address the first time the Usage page is opened
-   (Settings → Usage limits), keeps it, and reads the limits with it from then on.
-   Runs only after the user turned Gemini on in the popup. */
+   Gemini's Usage page (gemini.google.com/usage) carries the limits in its page code
+   (getUsageInfo → pools: GXU_FIVE_HOURLY, GXU_WEEKLY). The extension loads that page's code
+   now and then, in the background, and reads them. Runs only after the user turned Gemini on. */
 (function () {
   "use strict";
   if (globalThis.__cutGemini || window.top !== window) return;
   globalThis.__cutGemini = true;
 
-  const QUERY = "/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery";
   const POOLS = { GXU_FIVE_HOURLY: "session", GXU_WEEKLY: "weekly" };
-  let usageUrl = null;
+  const PLANS = { TIER0: "free", TIER1: "AI Pro", TIER2: "AI Ultra" };
 
-  /** The Usage page's own data request, if this page made one (it does when the Usage page opens). */
-  function spotUsageRequest(entries) {
-    for (const e of entries) {
-      if (!e.name.includes(QUERY)) continue;
-      try {
-        const v = new URL(e.name).searchParams.get("variables") || "";
-        if (!/includeUsageLimits/.test(v)) continue;
-      } catch (x) { continue; }
-      if (e.name !== usageUrl) {
-        usageUrl = e.name;
-        chrome.storage.local.set({ geminiUsageUrl: usageUrl });
-        if (site) site.refreshUsage();
-      }
-    }
-  }
-
-  /** { pools: [{ poolType, percentageUsed, gxu: { windowRefreshesAt } }], subscriptionTier } anywhere in the answer. */
-  CUT.parseGeminiPools = function (json) {
-    let info = null;
-    const walk = (o, d) => {
-      if (info || !o || typeof o !== "object" || d > 12) return;
-      if (Array.isArray(o.pools) && o.pools.some((p) => p && p.poolType)) { info = o; return; }
-      for (const k in o) walk(o[k], d + 1);
-    };
-    walk(json, 0);
-    if (!info) return null;
+  /** Limits from the Usage page's code (or any text that holds its getUsageInfo data). */
+  CUT.parseGeminiUsage = function (text) {
+    const t = String(text || "").replace(/\\+"/g, '"');   // the data sits in an escaped string
     const limits = [];
-    for (const p of info.pools) {
-      const key = POOLS[p.poolType];
-      if (!key || typeof p.percentageUsed !== "number") continue;
-      const at = p.gxu && Date.parse(p.gxu.windowRefreshesAt);
+    const re = /"poolType"\s*:\s*"(GXU_[A-Z_]+)"\s*,\s*"percentageUsed"\s*:\s*([\d.]+)[^\]]{0,300}?"windowRefreshesAt"\s*:\s*"([^"]+)"/g;
+    let m;
+    while ((m = re.exec(t))) {
+      const key = POOLS[m[1]];
+      if (!key || limits.some((l) => l.key === key)) continue;
       limits.push({ key, name: key === "weekly" ? CUT.t("weekly") : CUT.t("sessionH", { h: 5 }),
-        pct: Math.max(0, Math.min(100, p.percentageUsed)), resetsAt: at || null });
+        pct: Math.max(0, Math.min(100, parseFloat(m[2]))), resetsAt: Date.parse(m[3]) || null });
     }
     limits.sort((a, b) => (a.key === "session" ? -1 : 1) - (b.key === "session" ? -1 : 1));
-    const tier = info.subscriptionTier;
-    const plan = tier === "TIER0" ? "free" : tier === "TIER1" ? "AI Pro" : tier === "TIER2" ? "AI Ultra" : tier ? String(tier).toLowerCase() : null;
-    return { limits, plan };
+    const tier = (/"subscriptionTier"\s*:\s*"(\w+)"/.exec(t) || [])[1];
+    return { limits, plan: tier ? PLANS[tier] || tier.toLowerCase() : null };
   };
 
   async function readUsage() {
-    if (!usageUrl) {
-      const r = await chrome.storage.local.get("geminiUsageUrl");
-      usageUrl = r.geminiUsageUrl || null;
-    }
-    if (!usageUrl) return { limits: [], needsVisit: true };
-    const res = await fetch(usageUrl, { credentials: "include" });
+    const res = await fetch("/usage", { credentials: "include" });
     if (!res.ok) throw new Error(String(res.status));
-    const json = JSON.parse((await res.text()).replace(/^\)\]\}'\s*/, ""));
-    const u = CUT.parseGeminiPools(json);
-    // The code in the address went stale (Gemini updated): ask for one more visit to the Usage page.
-    if (!u || !u.limits.length) { usageUrl = null; await chrome.storage.local.remove("geminiUsageUrl"); return { limits: [], needsVisit: true }; }
+    const u = CUT.parseGeminiUsage(await res.text());
+    if (!u.limits.length) throw new Error("no limits on the page");   // keep the last numbers
     return u;
   }
 
@@ -85,8 +53,5 @@
     return ed.closest("input-area-v2, .input-area-container, fieldset, form") || ed.parentElement && ed.parentElement.parentElement;
   }
 
-  const site = CUT.site({ id: "gemini", readUsage, readChat, composer, usageEvery: 2 * 60000,
-    visit: { href: "/usage", text: () => "↗ " + CUT.t("geminiVisitShort") } });
-  spotUsageRequest(performance.getEntriesByType("resource"));
-  try { new PerformanceObserver((list) => spotUsageRequest(list.getEntries())).observe({ type: "resource", buffered: true }); } catch (e) { /* old browser */ }
+  CUT.site({ id: "gemini", readUsage, readChat, composer, usageEvery: 3 * 60000 });
 })();

@@ -45,7 +45,7 @@
     async function refreshUsage() {
       try {
         const u = await opts.readUsage();
-        if (u && u.limits && (u.limits.length || u.needsVisit)) {
+        if (u && u.limits && u.limits.length) {
           S.usage = { ...u, fetchedAt: Date.now() };
           await save("svc", S.usage);
         }
@@ -53,9 +53,10 @@
       render();
     }
 
-    async function refreshChat() {
+    async function refreshChat(retry = 0) {
       try {
         const c = await opts.readChat();
+        if (!c && retry < 4) setTimeout(() => refreshChat(retry + 1), 1500 * (retry + 1));   // page still loading
         S.chat = c;
         if (c) await save("svcChat", { ...c, at: Date.now() });
       } catch (e) { /* keep the last count */ }
@@ -88,12 +89,6 @@
           s.title = new Date(l.resetsAt).toLocaleString();
         }
         strip.appendChild(s);
-      }
-      if (S.usage && S.usage.needsVisit && opts.visit) {
-        const a = el("a", "cut-x-muted", opts.visit.text());
-        a.href = opts.visit.href;
-        a.style.color = "inherit";
-        strip.appendChild(a);
       }
       strip.hidden = !strip.childElementCount;
     }

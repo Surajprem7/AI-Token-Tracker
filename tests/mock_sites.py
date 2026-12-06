@@ -42,7 +42,10 @@ def gem_usage_json():
     return ")]}'\n" + json.dumps([{"data": {"viewer": {"if_can_see_usage_limits": {"rpcs": {"getUsageInfo": {"subscriptionTier": "TIER1", "pools": pools}}}}}}])
 
 QUERY = "/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery"
-USAGE_SCRIPT = "<script>fetch('" + QUERY + "?query_signature=v1%2Fabc%3D&variables=' + encodeURIComponent(JSON.stringify({includeUsageLimits:true,g1Request:{}})))</script>"
+def usage_script():
+    # Like the real page: the data sits JSON-escaped inside a script string.
+    inner = gem_usage_json().split("\n", 1)[1]
+    return "<script>window.WIZ_data = " + json.dumps(inner) + ";</script>"
 
 def gem_usage_page():
     wk = datetime.datetime.fromtimestamp(NOW + 4 * 86400)
@@ -50,7 +53,7 @@ def gem_usage_page():
 <h1>Usage limits</h1><p>Updated just now</p>
 <div class="card"><div><span>Current usage</span><span>info</span></div><div><span>12% used</span></div><div><span>Resets at 3:44 PM</span></div></div>
 <div class="card"><div><span>Weekly limit</span></div><div><span>Resets {wk.strftime('%b')} {wk.day} at 3:44 PM</span></div><div><span>30% used</span></div></div>
-</main>""" + USAGE_SCRIPT + """</body></html>"""
+</main>""" + usage_script() + """</body></html>"""
 
 GEM_PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>Gemini</title>
 <style>body{font-family:system-ui;margin:0;display:flex;height:100vh}nav{width:240px;background:#f0f4f9;padding:12px}
