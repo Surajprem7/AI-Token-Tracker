@@ -6,6 +6,11 @@ No app, no account, no setup: install it and open claude.ai.
 
 **Website:** https://surajprem7.github.io/AI-Token-Tracker/
 
+**Install from your browser's store:**
+[Chrome Web Store](https://chromewebstore.google.com/detail/aljojhnahiiilgilinoijdlebiikompm) ·
+[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/pefbgplgcajhadapkhkikpoopcifloim) ·
+[Firefox Add-ons](https://addons.mozilla.org/firefox/addon/ai-token-tracker-for-claude/)
+
 ![The extension on claude.ai](docs/screenshot.png)
 
 ## What it shows
@@ -58,6 +63,8 @@ so its length is an estimate (≈). Gemini's limits come from the data request o
   enough, usually 2 to 5 messages. Messages sent from other devices at the same time make it less precise.
 
 ## Install
+
+The easiest way is your browser's store (links above): it updates itself. To install by hand instead:
 
 Each release has two install files:
 
