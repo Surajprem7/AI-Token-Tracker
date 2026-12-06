@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://surajprem7.github.io/AI-Token-Tracker/sitemap.xml

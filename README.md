@@ -4,6 +4,8 @@ A browser extension that shows your **AI usage limits right where you chat**: on
 them on, on chatgpt.com and gemini.google.com. A token counter and usage limit tracker in one.
 No app, no account, no setup: install it and open claude.ai.
 
+**Website:** https://surajprem7.github.io/AI-Token-Tracker/
+
 ![The extension on claude.ai](docs/screenshot.png)
 
 ## What it shows

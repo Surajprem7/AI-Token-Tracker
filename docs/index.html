@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Token Tracker: Claude, ChatGPT &amp; Gemini usage limits and token counter</title>
+<meta name="description" content="Free browser extension: see your Claude, ChatGPT and Gemini usage limits, reset times, chat length in tokens and messages left, right where you chat. For Chrome, Edge and Firefox.">
+<link rel="canonical" href="https://surajprem7.github.io/AI-Token-Tracker/">
+<link rel="icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI Token Tracker: Claude, ChatGPT & Gemini usage">
+<meta property="og:description" content="See your AI usage limits, reset times and chat length in tokens, right where you chat. Free, private, open source.">
+<meta property="og:url" content="https://surajprem7.github.io/AI-Token-Tracker/">
+<meta property="og:image" content="https://surajprem7.github.io/AI-Token-Tracker/screenshot.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "AI Token Tracker: Claude, ChatGPT & Gemini Usage",
+  "applicationCategory": "BrowserApplication",
+  "operatingSystem": "Chrome, Microsoft Edge, Firefox",
+  "description": "Token counter and usage limit tracker for Claude, ChatGPT and Gemini. See limits, reset times and messages left.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "url": "https://surajprem7.github.io/AI-Token-Tracker/",
+  "downloadUrl": "https://chromewebstore.google.com/detail/aljojhnahiiilgilinoijdlebiikompm",
+  "license": "https://opensource.org/licenses/MIT"
+}
+</script>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1d1b; --muted: #66645e; --line: #e7e4dc; --card: #ffffff;
+    --blue: #3b82f6; --amber: #f59e0b; --red: #ef4444;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1b1a; --fg: #eceae4; --muted: #a3a09a; --line: #33322f; --card: #242422; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--blue); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; align-items: center; gap: 10px; padding: 20px 0; }
+  header.top img { width: 28px; height: 28px; border-radius: 7px; }
+  header.top b { font-size: 17px; }
+  header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; }
+  header.top nav a { color: var(--muted); text-decoration: none; }
+  header.top nav a:hover { color: var(--fg); }
+
+  .hero { display: grid; grid-template-columns: 1fr; gap: 28px; padding: 48px 0 24px; text-align: center; }
+  .hero h1 { font-size: clamp(34px, 5.2vw, 56px); line-height: 1.08; letter-spacing: -0.02em; margin: 0; }
+  .hero h1 span { color: var(--blue); }
+  .hero p.lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--muted); max-width: 680px; margin: 0 auto; }
+  .stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .store {
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 12px;
+    background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 600; font-size: 15.5px;
+  }
+  .store:hover { opacity: .88; }
+  .store small { display: block; font-weight: 400; font-size: 12px; opacity: .75; line-height: 1.1; }
+  .store.alt { background: var(--card); color: var(--fg); border: 1px solid var(--line); }
+  .note { font-size: 14px; color: var(--muted); }
+  .shot { margin: 12px auto 0; max-width: 980px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; box-shadow: 0 18px 50px -20px rgba(0,0,0,.25); }
+  .shot img { display: block; width: 100%; height: auto; }
+
+  section { padding: 64px 0 8px; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); letter-spacing: -0.015em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 720px; }
+
+  .services { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .svc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .svc h3 { margin: 0 0 4px; font-size: 20px; }
+  .svc .tag { font-size: 12.5px; color: var(--muted); }
+  .svc ul { padding-left: 18px; margin: 12px 0 0; }
+  .svc li { margin: 4px 0; }
+
+  .popups { display: flex; justify-content: center; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+  .popups figure { margin: 0; text-align: center; }
+  .popups img { width: 260px; height: auto; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+  .popups figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 28px; }
+  .f b { display: block; margin-bottom: 2px; }
+  .f p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  .faq details { border-top: 1px solid var(--line); padding: 14px 0; }
+  .faq details:last-child { border-bottom: 1px solid var(--line); }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq p { margin: 8px 0 0; color: var(--muted); }
+
+  footer { padding: 56px 0 40px; color: var(--muted); font-size: 14px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+  @media (max-width: 820px) {
+    .services, .features { grid-template-columns: 1fr; }
+    header.top nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="icon.png" alt="">
+    <b>AI Token Tracker</b>
+    <nav>
+      <a href="#services">What it shows</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/Surajprem7/AI-Token-Tracker">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Know your AI limits <span>before you hit them</span></h1>
+    <p class="lead">A free token counter and usage limit tracker for <b>Claude</b>, <b>ChatGPT</b> and <b>Gemini</b>.
+      See how much of your limits you've used, when they reset, and how long your chat is, right where you chat.</p>
+    <div class="stores">
+      <a class="store" href="https://chromewebstore.google.com/detail/aljojhnahiiilgilinoijdlebiikompm">
+        <span>Add to Chrome<small>Chrome Web Store</small></span></a>
+      <a class="store alt" href="https://microsoftedge.microsoft.com/addons/detail/pefbgplgcajhadapkhkikpoopcifloim">
+        <span>Get for Edge<small>Edge Add-ons</small></span></a>
+      <a class="store alt" href="https://addons.mozilla.org/firefox/addon/ai-token-tracker-for-claude/">
+        <span>Get for Firefox<small>Firefox Add-ons</small></span></a>
+    </div>
+    <p class="note">Free · No account · Nothing leaves your browser · Open source (MIT)</p>
+    <div class="shot"><img src="screenshot.png" width="1280" height="800" alt="AI Token Tracker on claude.ai: usage bars in the sidebar and the chat length under the message box"></div>
+  </div>
+
+  <section id="services">
+    <h2>One extension, three AIs</h2>
+    <p class="sub">Claude works right away. ChatGPT and Gemini are one click away in the popup, and the browser asks for
+      access to each site only when you turn it on.</p>
+    <div class="services">
+      <div class="svc">
+        <h3>Claude</h3><div class="tag">claude.ai · Claude Code on the web</div>
+        <ul>
+          <li>Session (5-hour), weekly and per-model weekly limits</li>
+          <li>Extra usage, peak-hour tag, reset times</li>
+          <li>Chat length out of the model's context window</li>
+          <li>Cache timer, next-message cost, messages left</li>
+        </ul>
+      </div>
+      <div class="svc">
+        <h3>ChatGPT</h3><div class="tag">chatgpt.com</div>
+        <ul>
+          <li>5-hour and weekly limits with reset times</li>
+          <li>Credits and plan</li>
+          <li>Chat length in tokens, counted with GPT's own tokenizer</li>
+        </ul>
+      </div>
+      <div class="svc">
+        <h3>Gemini</h3><div class="tag">gemini.google.com</div>
+        <ul>
+          <li>5-hour and weekly limits with reset times</li>
+          <li>Read from Gemini's own Usage page</li>
+          <li>Chat length in tokens (estimated)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Everything in the toolbar popup</h2>
+    <p class="sub">The same bars, the open chat and the settings, with a tab for each AI. The icon badge shows your fullest 5-hour limit.</p>
+    <div class="popups">
+      <figure><img src="popup.png" width="300" alt="Popup: Claude usage"><figcaption>Claude</figcaption></figure>
+      <figure><img src="popup-chatgpt.png" width="300" alt="Popup: ChatGPT usage"><figcaption>ChatGPT</figcaption></figure>
+      <figure><img src="popup-gemini.png" width="300" alt="Popup: Gemini usage"><figcaption>Gemini</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Made to stay out of your way</h2>
+    <div class="features">
+      <div class="f"><b>Real numbers</b><p>Limits come from each site's own usage data, the same numbers you'd see in its settings.</p></div>
+      <div class="f"><b>Reset alerts</b><p>Get a notification when a limit you'd pushed past 90% (or your own level) resets.</p></div>
+      <div class="f"><b>Private by design</b><p>No servers, no analytics, no tracking. Everything stays in your browser.</p></div>
+      <div class="f"><b>10 languages</b><p>English, हिन्दी, Español, Deutsch, Français, Italiano, Português, Bahasa Indonesia, 日本語, 한국어.</p></div>
+      <div class="f"><b>Several accounts</b><p>Personal and team Claude accounts, each with its own bars.</p></div>
+      <div class="f"><b>Light and dark</b><p>Fits the look of each site, in both themes.</p></div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>Questions</h2>
+    <details><summary>Is it free?</summary><p>Yes, completely. If it helps you, you can leave a rating in your browser's store or support the project on GitHub.</p></details>
+    <details><summary>Does it read or send my chats?</summary><p>It reads the open chat only to count its length, inside your browser. Nothing is sent to the developer or anyone else. The one optional exception: if you add your own Anthropic API key for exact Claude counts, the chat text goes to Anthropic's free token counter. See the <a href="https://github.com/Surajprem7/AI-Token-Tracker/blob/main/PRIVACY.md">privacy policy</a>.</p></details>
+    <details><summary>Does it work with the Claude desktop app?</summary><p>It runs in the browser. Claude's desktop app, website and Claude Code share the same limits, so the bars include your desktop use too, as long as your browser is open.</p></details>
+    <details><summary>Why is Gemini's chat length marked ≈?</summary><p>Gemini counts tokens a little differently from the tokenizer the extension uses, so its chat length is a close estimate. Claude and ChatGPT counts are close to exact.</p></details>
+    <details><summary>How do I turn on ChatGPT or Gemini?</summary><p>Click the extension icon, open the ChatGPT or Gemini tab, and click Turn on. Your browser asks to allow that one site. You can turn it off the same way.</p></details>
+    <details><summary>Is it made by Anthropic, OpenAI or Google?</summary><p>No. It's an independent open-source project, not affiliated with or endorsed by Anthropic, OpenAI or Google.</p></details>
+  </section>
+
+  <footer>
+    <div class="row">
+      <span>© 2026 Surajprem7 · MIT License</span>
+      <a href="https://github.com/Surajprem7/AI-Token-Tracker">Source code</a>
+      <a href="https://github.com/Surajprem7/AI-Token-Tracker/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/Surajprem7/AI-Token-Tracker/issues">Report a problem</a>
+      <a href="https://github.com/sponsors/Surajprem7">❤️ Support</a>
+    </div>
+    <p>Claude is a trademark of Anthropic. ChatGPT is a trademark of OpenAI. Gemini is a trademark of Google. This project is not affiliated with them.</p>
+  </footer>
+</div>
+</body>
+</html>

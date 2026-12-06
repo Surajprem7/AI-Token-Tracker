@@ -26,7 +26,15 @@ Each store allows one name, and a second listing of the same extension is not al
 
 More users and ratings rank the listing higher: the in-popup Rate link (v1.0.4) helps here.
 
+**Website** (GitHub Pages, `docs/`): a landing page with screenshots and the three store buttons, so Google
+has a page to rank. Turn on Pages (Settings → Pages → main, /docs) when v1.1 is live. Then share it on Reddit
+(r/ClaudeAI, r/ChatGPT, r/GoogleGeminiAI), X, LinkedIn and Product Hunt.
+
 ## Later
+
+- Count tokens **while typing** (the message about to be sent).
+- **Grok** and **Perplexity** support.
+- An approximate **API cost** estimate per chat.
 
 - **Desktop tray app** (Windows first, then Mac): an icon near the clock showing session and weekly %, for people who use the Claude desktop app without a browser. Needs a safe sign-in.
 - More AI services if users ask for them.
