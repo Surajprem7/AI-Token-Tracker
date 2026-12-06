@@ -107,6 +107,7 @@ Full policy: [PRIVACY.md](PRIVACY.md)
 | `store/` | Store listing texts, images and upload steps for Chrome, Edge and Firefox |
 | `tests/` | Browser test against a stand-in claude.ai page (see `tests/README.md`) |
 | `docs/` | Screenshots used in this README |
+| `ROADMAP.md` | What comes next |
 | `.github/workflows/release.yml` | Builds the zips and publishes a release |
 | `.github/workflows/user-stats.yml`, `scripts/user-stats.mjs` | Daily Telegram message when users, ratings, live versions, stars or downloads change, plus a Sunday summary |
 | `tokenizer.js` | Token counter, built from [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) (MIT). Rebuild with `cd tokenizer-build && npm install && npm run build` |
