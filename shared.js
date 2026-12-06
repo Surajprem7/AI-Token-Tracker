@@ -166,6 +166,47 @@
     return String(Math.round(n));
   };
 
+
+  /* ---------------------------------------------------------- other AI services (ChatGPT, Gemini) */
+
+  // Services the user can turn on in the popup. Site access is asked for only then.
+  CUT.SERVICES = {
+    chatgpt: { name: "ChatGPT", site: "chatgpt.com", origins: ["https://chatgpt.com/*"], usageUrl: "https://chatgpt.com/codex/settings/usage" },
+    gemini: { name: "Gemini", site: "gemini.google.com", origins: ["https://gemini.google.com/*"], usageUrl: "https://gemini.google.com/usage" },
+  };
+
+  /** Limit length in seconds -> our key and a label: 5 hours -> session, 7 days -> weekly, 30 days -> monthly. */
+  CUT.windowKey = (seconds) => {
+    const h = seconds / 3600;
+    if (h <= 6) return { key: "session", name: CUT.t("sessionH", { h: Math.max(1, Math.round(h)) }) };
+    if (h <= 8 * 24) return { key: "weekly", name: CUT.t("weekly") };
+    if (h <= 32 * 24) return { key: "monthly", name: CUT.t("monthly") };
+    return { key: "w" + Math.round(h), name: Math.round(h / 24) + "d" };
+  };
+
+  /** chatgpt.com/backend-api/wham/usage -> { limits, plan, credits }. Window lengths decide the names. */
+  CUT.parseChatgpt = function (u) {
+    const limits = [];
+    const add = (w, prefix) => {
+      if (!w || typeof w.used_percent !== "number") return;
+      const k = CUT.windowKey(w.limit_window_seconds || 0);
+      const key = (prefix ? prefix + "_" : "") + k.key;
+      if (limits.some((l) => l.key === key)) return;
+      limits.push({ key, name: prefix ? `${k.name} · ${prefix}` : k.name, pct: Math.max(0, Math.min(100, w.used_percent)),
+        resetsAt: w.reset_at ? w.reset_at * 1000 : w.reset_after_seconds ? Date.now() + w.reset_after_seconds * 1000 : null });
+    };
+    const rl = u && u.rate_limit;
+    if (rl) { add(rl.primary_window); add(rl.secondary_window); }
+    for (const x of (u && Array.isArray(u.additional_rate_limits) ? u.additional_rate_limits : [])) {
+      const name = x && (x.limit_name || x.name || x.model);
+      const r = x && (x.rate_limit || x);
+      if (name && r) { add(r.primary_window, name); add(r.secondary_window, name); }
+    }
+    const c = u && u.credits;
+    const credits = c && c.unlimited ? "∞" : c && c.has_credits && c.balance != null ? String(c.balance) : null;
+    return { limits, plan: (u && u.plan_type) || null, credits };
+  };
+
   CUT.color = (pct) => (pct >= CUT.WARN_AT ? "red" : pct >= 70 ? "amber" : "blue");
   CUT.validKey = (k) => /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k || "");
 })();

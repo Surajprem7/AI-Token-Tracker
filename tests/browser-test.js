@@ -117,6 +117,17 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
   await pop.waitForTimeout(300);
   check(await pop.isHidden('#update'), 'no banner when up to date');
 
+  // ChatGPT and Gemini start off: a "new" banner, and their tab offers to turn them on.
+  check(!(await pop.isHidden('#newBox')), '"new: ChatGPT and Gemini" banner shown');
+  check(!(await pop.isHidden('#pClaude')) && await pop.isHidden('#pSvc'), 'Claude tab open by default');
+  await pop.click('.tabs [data-svc=chatgpt]');
+  await pop.waitForTimeout(400);
+  check(!(await pop.isHidden('#svcOn')) && /Turn on ChatGPT/.test(await pop.textContent('#svcOn')), 'ChatGPT tab offers "Turn on ChatGPT"');
+  check(await pop.isHidden('#newBox'), 'banner gone after opening the tab');
+  await pop.screenshot({ path: out('12-popup-chatgpt-off.png'), fullPage: true });
+  await pop.click('.tabs [data-svc=claude]');
+  await pop.waitForTimeout(400);
+
   // Rate us: never for a zip copy; for a store copy, a footer link always and the banner after a week.
   check(await pop.isHidden('#rateBox') && await pop.isHidden('#rateLink'), 'no rate prompt on a zip copy');
   const store = await ctx.newPage();

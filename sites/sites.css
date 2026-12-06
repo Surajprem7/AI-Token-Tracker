@@ -1,0 +1,26 @@
+/* The line under the message box on chatgpt.com and gemini.google.com. */
+.cut-x-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 12px 2px;
+  font: 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  opacity: 0.9;
+  cursor: default;
+}
+.cut-x-strip[hidden] { display: none !important; }
+.cut-x-strip b { font-weight: 600; }
+.cut-x-limit { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cut-x-track { display: inline-block; width: 70px; height: 5px; border-radius: 999px; background: rgba(127, 127, 127, 0.25); overflow: hidden; }
+.cut-x-fill { display: block; height: 100%; border-radius: inherit; }
+.cut-x-muted { opacity: 0.65; }
+.cut-x-blue { color: #3b82f6; } .cut-x-fill.cut-x-blue { background: #3b82f6; }
+.cut-x-amber { color: #f59e0b; } .cut-x-fill.cut-x-amber { background: #f59e0b; }
+.cut-x-red { color: #ef4444; } .cut-x-fill.cut-x-red { background: #ef4444; }
+@media (max-width: 640px) {
+  .cut-x-track { width: 40px; }
+  .cut-x-strip { font-size: 11px; gap: 4px 10px; }
+}

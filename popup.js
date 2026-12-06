@@ -109,6 +109,7 @@ async function load() {
   drawLimits(usage);
   drawChat(view === r.orgId ? r.chat : null);
   drawSettings(usage);
+  await drawTabs();
 }
 
 async function save(patch) {
@@ -121,6 +122,7 @@ async function refresh() {
   try {
     const r = await chrome.runtime.sendMessage({ type: "refresh" });
     lastError = r && !r.ok ? r.error : "";
+    await chrome.runtime.sendMessage({ type: "services" }).catch(() => {});
   } catch (e) { lastError = t("unreachable"); }
   $("refresh").classList.remove("spin");
   await load();
@@ -152,6 +154,101 @@ $("saveKey").addEventListener("click", async () => {
 
 $("refresh").addEventListener("click", refresh);
 $("ver").textContent = "v" + chrome.runtime.getManifest().version;
+
+/* ------------------------------------------------------------ ChatGPT and Gemini tabs */
+
+let tab = "claude";
+const SVC = CUT.SERVICES;
+const access = (id) => chrome.permissions.contains({ origins: SVC[id].origins }).catch(() => false);
+
+function bars(box, limits) {
+  box.replaceChildren();
+  for (const l of limits) {
+    const row = el("div", "limit");
+    const top = el("div", "top");
+    const name = el("span", null, l.name || CUT.label(l));
+    name.appendChild(el("span", "pct " + CUT.color(l.pct), Math.round(l.pct) + "%"));
+    top.append(name, el("span", "muted", l.resetsAt ? t("resetsIn", { t: CUT.untilText(l.resetsAt) }) : ""));
+    const track = el("div", "track");
+    const fill = el("div", "fill " + CUT.color(l.pct));
+    fill.style.width = Math.min(100, l.pct) + "%";
+    track.appendChild(fill);
+    row.append(top, track);
+    if (l.resetsAt) row.title = new Date(l.resetsAt).toLocaleString();
+    box.appendChild(row);
+  }
+}
+
+async function drawTabs() {
+  const { svc = {}, svcChat = {}, popupTab, newSeen } = await chrome.storage.local.get(["svc", "svcChat", "popupTab", "newSeen"]);
+  tab = SVC[popupTab] ? popupTab : "claude";
+  const on = {};
+  for (const id of Object.keys(SVC)) on[id] = await access(id);
+  for (const b of document.querySelectorAll(".tabs button")) {
+    b.setAttribute("aria-selected", String(b.dataset.svc === tab));
+    b.classList.toggle("off", b.dataset.svc !== "claude" && !on[b.dataset.svc]);
+  }
+  $("newBox").hidden = !!newSeen || Object.values(on).every(Boolean);
+  $("pClaude").hidden = tab !== "claude";
+  $("pSvc").hidden = tab === "claude";
+  const link = $("usageLink");
+  if (tab === "claude") {
+    link.href = "https://claude.ai/settings/usage";
+    link.textContent = t("usagePage");
+    return;
+  }
+  const s = SVC[tab];
+  link.href = s.usageUrl;
+  link.textContent = t("usagePageOf", { site: s.site });
+  $("svcOffBox").hidden = on[tab];
+  $("svcOnBox").hidden = !on[tab];
+  $("svcIntro").textContent = t("svcIntro", { s: s.name, site: s.site });
+  $("svcOn").textContent = t("svcOn", { s: s.name });
+  $("svcOff").textContent = t("svcOff", { s: s.name });
+  if (!on[tab]) return;
+  const u = svc[tab];
+  const limits = (u && u.limits) || [];
+  if (limits.length) bars($("svcLimits"), limits);
+  else $("svcLimits").replaceChildren(el("p", "muted", t("svcOpen", { site: s.site })));
+  const parts = [];
+  if (u && u.fetchedAt) {
+    const mins = Math.round((Date.now() - u.fetchedAt) / 60000);
+    parts.push(mins < 1 ? t("updatedNow") : t("updatedMin", { n: mins }));
+  }
+  if (u && u.plan) parts.push(t("planIs", { p: u.plan[0].toUpperCase() + u.plan.slice(1) }));
+  if (u && u.credits != null) parts.push(`${t("credits")}: ${u.credits}`);
+  $("svcUpdated").textContent = parts.join(" · ");
+  const c = svcChat[tab];
+  const fresh = c && Date.now() - c.at < 30 * 60000;
+  $("svcChatBox").hidden = !fresh;
+  if (fresh) {
+    $("svcChatTitle").textContent = c.title || t("untitled");
+    $("svcChatTokens").textContent = `${c.estimated ? "≈" : ""}${CUT.fmtTokens(c.tokens)} ${t("tokens")}`;
+    $("svcChatTokens").title = c.estimated ? t("tipApprox") : "";
+  }
+}
+
+for (const b of document.querySelectorAll(".tabs button")) {
+  b.addEventListener("click", async () => {
+    const patch = { popupTab: b.dataset.svc };
+    if (b.dataset.svc !== "claude") patch.newSeen = true;
+    await chrome.storage.local.set(patch);
+    drawTabs();
+  });
+}
+$("newClose").addEventListener("click", async () => { await chrome.storage.local.set({ newSeen: true }); drawTabs(); });
+// Site access is asked for here, on the user's click, and only for the one site.
+$("svcOn").addEventListener("click", async () => {
+  const ok = await chrome.permissions.request({ origins: SVC[tab].origins }).catch(() => false);
+  if (!ok) return;
+  await chrome.runtime.sendMessage({ type: "services" }).catch(() => {});
+  drawTabs();
+});
+$("svcOff").addEventListener("click", async () => {
+  await chrome.permissions.remove({ origins: SVC[tab].origins }).catch(() => false);
+  await chrome.runtime.sendMessage({ type: "services" }).catch(() => {});
+  drawTabs();
+});
 
 /* ------------------------------------------------------------ rate us */
 
@@ -186,6 +283,6 @@ async function setupRate() {
 }
 setupRate();
 chrome.storage.onChanged.addListener((ch, area) => {
-  if (area === "local" && (ch.usage || ch.usageByOrg || ch.chat || ch.settings || ch.orgs || ch.update)) load();
+  if (area === "local" && (ch.usage || ch.usageByOrg || ch.chat || ch.settings || ch.orgs || ch.update || ch.svc || ch.svcChat)) load();
 });
 load().then(refresh);

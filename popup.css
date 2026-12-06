@@ -39,7 +39,7 @@ button.icon.spin { animation: spin .8s linear infinite; }
 .red { color: var(--red); } .fill.red { background: var(--red); }
 .green { color: var(--green); }
 
-#chatBox { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+#chatBox, .chatbox { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
 .title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
 .grid div { display: flex; flex-direction: column; }
@@ -85,3 +85,24 @@ select, input[type=password], .row button {
 .rate-btns a { font-weight: 600; }
 .rate-btns button { font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
 .rate-btns button:hover { text-decoration: underline; }
+
+.tabs { display: flex; gap: 2px; margin: 0 0 12px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  flex: 1; font: inherit; font-size: 12.5px; padding: 6px 0 7px; cursor: pointer;
+  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); margin-bottom: -1px;
+}
+.tabs button:hover { color: var(--fg); }
+.tabs button[aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--blue); }
+.tabs button.off::after { content: " ○"; font-size: 10px; opacity: .6; }
+#svcIntro { margin: 2px 0 12px; }
+button.primary {
+  width: 100%; font: inherit; font-weight: 600; padding: 9px 12px; border-radius: 8px; cursor: pointer;
+  border: 0; background: var(--blue); color: #fff;
+}
+button.primary:hover { filter: brightness(1.08); }
+button.linkish { font: inherit; font-size: 12px; background: none; border: 0; padding: 0; margin-top: 12px; color: var(--muted); cursor: pointer; }
+button.linkish:hover { text-decoration: underline; }
+#newBox { display: flex; gap: 8px; align-items: flex-start; }
+#newBox[hidden] { display: none; }
+#newBox span { flex: 1; }
+button.x { font: inherit; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 2px; }

@@ -1,8 +1,9 @@
-# Privacy policy: AI Token Tracker for Claude
+# Privacy policy: AI Token Tracker
 
-_Last updated: 23 November 2026_
+_Last updated: 6 December 2026_
 
-AI Token Tracker for Claude is a browser extension that shows your claude.ai usage inside claude.ai.
+AI Token Tracker is a browser extension that shows your AI usage limits on claude.ai and, only if you turn them on,
+on chatgpt.com and gemini.google.com.
 
 ## What it reads
 
@@ -10,6 +11,15 @@ AI Token Tracker for Claude is a browser extension that shows your claude.ai usa
 - The chat you have open on claude.ai, to count its length in tokens.
 
 It reads these from claude.ai with your existing login, only on claude.ai.
+
+If you turn on **ChatGPT** or **Gemini** in the popup (they are off by default), the browser first asks you to allow
+access to that site. After that, the same two things are read there, with your existing login:
+
+- **chatgpt.com**: your usage limits and credits (the numbers of Codex's usage panel) and the open chat, to count its length.
+- **gemini.google.com**: your usage limits, read from its Usage page (gemini.google.com/usage, opened in a hidden
+  frame inside your Gemini tab), and the open chat's text on the page, to count its length.
+
+Turning a service off in the popup removes the access and deletes its stored numbers.
 
 ## What it stores
 
@@ -35,6 +45,9 @@ Your key is stored only in your browser.
 | storage | To remember your settings and the last usage numbers |
 | alarms | To refresh your usage every few minutes |
 | notifications | To tell you when a limit resets |
+| scripting | To run the ChatGPT or Gemini page script, only after you turn that service on |
+| chatgpt.com (optional) | Only asked for when you turn on ChatGPT |
+| gemini.google.com (optional) | Only asked for when you turn on Gemini |
 | api.anthropic.com (optional) | Only asked for when you add an API key, for exact token counts |
 
 ## Contact

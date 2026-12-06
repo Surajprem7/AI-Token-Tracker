@@ -2,7 +2,8 @@
    • refreshes your usage every few minutes, even when no claude.ai tab is open;
    • shows the session % on the toolbar icon;
    • tells you when a limit you'd used up has reset;
-   • counts tokens exactly with Anthropic's free token counter, if you added an API key. */
+   • counts tokens exactly with Anthropic's free token counter, if you added an API key;
+   • runs the ChatGPT and Gemini page scripts once the user turned those on in the popup. */
 "use strict";
 if (typeof importScripts === "function") importScripts("i18n.js", "shared.js");   // Chrome; Firefox loads shared.js itself
 
@@ -60,13 +61,67 @@ async function refresh() {
   }
 }
 
+/* ------------------------------------------------------------ ChatGPT and Gemini */
+
+const SITE_JS = ["i18n.js", "shared.js", "tokenizer.js", "sites/common.js"];
+const scriptId = (id) => "cut-" + id;
+const hasAccess = (id) => chrome.permissions.contains({ origins: CUT.SERVICES[id].origins }).catch(() => false);
+
+/** Page scripts for each service the user turned on (= gave site access to), none for the others. */
+async function syncServices() {
+  if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
+  for (const id of Object.keys(CUT.SERVICES)) {
+    const on = await hasAccess(id);
+    const reg = await chrome.scripting.getRegisteredContentScripts({ ids: [scriptId(id)] }).catch(() => []);
+    if (on && !reg.length) {
+      const script = { id: scriptId(id), matches: CUT.SERVICES[id].origins, js: [...SITE_JS, `sites/${id}.js`], css: ["sites/sites.css"], runAt: "document_idle" };
+      try { await chrome.scripting.registerContentScripts([{ ...script, persistAcrossSessions: true }]); }
+      catch (e) { await chrome.scripting.registerContentScripts([script]).catch(() => {}); }   // older Firefox
+      injectOpenTabs(id);
+    } else if (!on && reg.length) {
+      await chrome.scripting.unregisterContentScripts({ ids: [scriptId(id)] }).catch(() => {});
+      const { svc = {}, svcChat = {} } = await chrome.storage.local.get(["svc", "svcChat"]);
+      delete svc[id]; delete svcChat[id];
+      await chrome.storage.local.set({ svc, svcChat });
+    }
+  }
+}
+
+// Tabs that were already open when the service was turned on get the script right away.
+async function injectOpenTabs(id) {
+  const tabs = await chrome.tabs.query({ url: CUT.SERVICES[id].origins }).catch(() => []);
+  for (const tab of tabs) {
+    chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: ["sites/sites.css"] }).catch(() => {});
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [...SITE_JS, `sites/${id}.js`] }).catch(() => {});
+  }
+}
+
+// ChatGPT's numbers can also be read without a tab open (Gemini's only from an open tab).
+async function refreshChatgpt() {
+  if (!(await hasAccess("chatgpt"))) return;
+  try {
+    const session = await fetchJSON("https://chatgpt.com/api/auth/session");
+    if (!session || !session.accessToken) return;
+    const res = await fetch("https://chatgpt.com/backend-api/wham/usage", { credentials: "include", headers: { authorization: "Bearer " + session.accessToken } });
+    if (!res.ok) return;
+    const u = CUT.parseChatgpt(await res.json());
+    if (!u.limits.length) return;
+    const { svc = {} } = await chrome.storage.local.get("svc");
+    svc.chatgpt = { ...u, fetchedAt: Date.now() };
+    await chrome.storage.local.set({ svc });
+  } catch (e) { /* signed out or blocked: the open tab fills it in */ }
+}
+
 /* ------------------------------------------------------------ toolbar badge */
 
+// The fullest 5-hour limit of Claude and of the services that are on.
 async function updateBadge() {
   const s = await getSettings();
-  const { usage } = await chrome.storage.local.get("usage");
-  const session = usage && usage.limits && usage.limits.find((l) => l.key === "session");
-  if (!s.badge || !session || (session.resetsAt && session.resetsAt < Date.now())) {
+  const { usage, svc = {} } = await chrome.storage.local.get(["usage", "svc"]);
+  const live = (l) => l && l.key === "session" && !(l.resetsAt && l.resetsAt < Date.now());
+  const all = [usage, ...Object.values(svc)].flatMap((u) => (u && u.limits) || []).filter(live);
+  const session = all.sort((a, b) => b.pct - a.pct)[0];
+  if (!s.badge || !session) {
     await chrome.action.setBadgeText({ text: "" });
     return;
   }
@@ -180,27 +235,33 @@ function setup() {
   chrome.alarms.create("update-check", { periodInMinutes: 24 * 60 });
   refresh().then(updateBadge).then(scheduleResets);
   checkForUpdate();
+  syncServices().then(refreshChatgpt);
 }
 
 chrome.runtime.onInstalled.addListener(setup);
 chrome.runtime.onStartup.addListener(setup);
 chrome.alarms.onAlarm.addListener((a) => {
-  if (a.name === "refresh") refresh().then(updateBadge);
+  if (a.name === "refresh") { refresh().then(updateBadge); refreshChatgpt(); }
   else if (a.name === "update-check") checkForUpdate();
   else if (a.name.startsWith("reset|")) notifyReset(a.name);
 });
 chrome.storage.onChanged.addListener((ch, area) => {
-  if (area !== "local" || !(ch.usage || ch.settings)) return;
+  if (area !== "local" || !(ch.usage || ch.settings || ch.svc)) return;
   updateBadge();
-  scheduleResets();
+  if (ch.usage || ch.settings) scheduleResets();
 });
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (!msg) return false;
   if (msg.type === "refresh") { refresh().then(async (r) => { await updateBadge(); reply(r); }); return true; }
   if (msg.type === "count") { countTokens(msg.text, msg.model).then(reply); return true; }
   if (msg.type === "checkUpdate") { checkForUpdate().then(() => reply({ ok: true })); return true; }
+  if (msg.type === "services") { syncServices().then(refreshChatgpt).then(() => reply({ ok: true })); return true; }
   return false;
 });
+if (chrome.permissions && chrome.permissions.onAdded) {
+  chrome.permissions.onAdded.addListener(() => syncServices().then(refreshChatgpt));
+  chrome.permissions.onRemoved.addListener(() => syncServices());
+}
 if (chrome.notifications) {
   chrome.notifications.onClicked.addListener((id) => {
     chrome.tabs.create({ url: "https://claude.ai/new" });

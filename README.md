@@ -1,6 +1,7 @@
-# AI Token Tracker for Claude
+# AI Token Tracker: Claude, ChatGPT & Gemini Usage
 
-A browser extension that shows your **claude.ai usage right inside claude.ai**.
+A browser extension that shows your **AI usage limits right where you chat**: on claude.ai, and, if you turn
+them on, on chatgpt.com and gemini.google.com. A token counter and usage limit tracker in one.
 No app, no account, no setup: install it and open claude.ai.
 
 ![The extension on claude.ai](docs/screenshot.png)
@@ -29,6 +30,17 @@ Hover over anything for an explanation.
 **claude.ai/code**: the session line also shows under Claude Code's prompt box on the web.
 
 **Notifications**: when a limit you'd pushed past a level you choose (default 90%) resets, you get a notification.
+
+**ChatGPT and Gemini (off until you turn them on)**: open the **ChatGPT** or **Gemini** tab in the popup and click
+**Turn on**. The browser asks for access to that one site; nothing is read before that. Then:
+- a line under the message box with the **5-hour** and **weekly** limits (ChatGPT: as in Codex's usage panel,
+  plus credits; Gemini: as on gemini.google.com/usage) and their reset times, and the **chat length in tokens**;
+- the same in the popup's tab, with your plan;
+- the toolbar badge shows the fullest 5-hour limit of the services that are on.
+
+ChatGPT's chat length is counted with the same tokenizer GPT uses. Gemini counts tokens a little differently,
+so its length is an estimate (≈). Gemini's limits are read from its own Usage page, which the extension opens
+in a hidden frame every few minutes while a Gemini tab is open. **Turn off** in the same tab removes the access.
 
 ## How the numbers are worked out
 
@@ -85,7 +97,7 @@ To publish a new version: raise `version` in `manifest.json` and `manifest_firef
 
 Full policy: [PRIVACY.md](PRIVACY.md)
 
-- It only runs on claude.ai and reads what the page already loads for you, with your existing login.
+- It runs on claude.ai (and on chatgpt.com or gemini.google.com only after you turn those on) and reads what the page already loads for you, with your existing login.
 - Nothing is sent anywhere else. The one exception is the optional API key: then the open chat's text is sent to
   Anthropic's token counter (Anthropic already has it, it's your Claude chat).
 - Settings and numbers are stored only in your browser.
