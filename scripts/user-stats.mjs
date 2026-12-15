@@ -4,6 +4,7 @@
 //   • new ratings (count and average)
 //   • a new version going live on a store
 //   • GitHub stars and zip downloads
+//   • the text of each new written review (Firefox and Edge; Chrome shows only the rating count)
 // and, on Sundays, a summary of the week.
 //
 // Env:   TELEGRAM_BOT_TOKEN  (required)
@@ -74,6 +75,25 @@ const STORES = {
   },
 };
 
+// Written reviews: { key, store, stars, author, title, text, date }.
+const EDGE_STORE_ID = "0RDCKBHVX7NG";
+async function readReviews() {
+  const out = [];
+  const ff = await json(`https://addons.mozilla.org/api/v5/ratings/rating/?addon=${FIREFOX_ID}&page_size=25`);
+  for (const r of ff.results || []) {
+    if (r.is_developer_reply) continue;
+    out.push({ key: "firefox:" + r.id, store: "firefox", stars: r.score, author: (r.user && r.user.name) || "",
+      title: "", text: r.body || "", date: r.created });
+  }
+  const ed = await json(`https://ratingsedge.rnr.microsoft.com/v1.0/ratingsedge/product/${EDGE_STORE_ID}?catalogId=1&callSiteId=3&pageSize=25&orderBy=1&skipItems=0`);
+  for (const r of ed.Items || []) {
+    if (r.IsTakenDown) continue;
+    out.push({ key: "edge:" + r.ReviewId, store: "edge", stars: r.Rating, author: r.UserName || "",
+      title: r.Title || "", text: r.ReviewText || "", date: r.SubmittedDateTime });
+  }
+  return out;
+}
+
 async function readGithub() {
   const h = { accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) };
   const repo = await json(`https://api.github.com/repos/${REPO}`, h);
@@ -96,7 +116,9 @@ for (const [key, store] of Object.entries(STORES)) {
 }
 let gh;
 try { gh = await readGithub(); } catch (e) { failed.push(`GitHub: ${e.message}`); }
-console.log("read:", JSON.stringify({ ...now, github: gh }), failed.length ? "failed: " + failed.join("; ") : "");
+let reviews = null;
+try { reviews = await readReviews(); } catch (e) { failed.push(`Reviews: ${e.message}`); }
+console.log("read:", JSON.stringify({ ...now, github: gh, reviews: reviews && reviews.length }), failed.length ? "failed: " + failed.join("; ") : "");
 if (dry) process.exit(0);
 
 async function telegram(method, body) {
@@ -182,6 +204,27 @@ if (isSunday && (!week || week.day !== day)) {
   state.week = { day, stores: cur, github: gh };
 } else if (!week) {
   state.week = { day, stores: cur, github: gh }; // first run: start counting the week from now
+}
+
+// One message per new written review. The first run only remembers the existing ones.
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+if (reviews) {
+  const seen = new Set(state.seenReviews || []);
+  const first = !state.seenReviews;
+  for (const r of reviews) {
+    if (seen.has(r.key)) continue;
+    seen.add(r.key);
+    if (first) continue;
+    const body = r.text.length > 700 ? r.text.slice(0, 700) + "…" : r.text;
+    messages.push(
+      `💬 <b>New review</b> on ${link(r.store)}\n` +
+      `${"★".repeat(Math.max(0, Math.min(5, r.stars || 0)))}${"☆".repeat(Math.max(0, 5 - (r.stars || 0)))}` +
+      (r.author ? ` · by ${esc(r.author)}` : "") + "\n" +
+      (r.title ? `<b>${esc(r.title)}</b>\n` : "") +
+      (body ? esc(body) : "<i>(no text, rating only)</i>"),
+    );
+  }
+  state.seenReviews = [...seen];
 }
 
 for (const text of messages) {
